@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的故事地圖 (含動態圖片)</title>
+    <style>
+        /* 基礎 CSS 樣式 */
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+        }
+
+        .story-map-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .fixed-panel {
+            flex: 1; 
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            background-color: #333; /* 預設背景，如果圖片加載失敗 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden; /* 確保圖片不溢出 */
+        }
+        
+        .fixed-panel img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* 讓圖片填滿空間而不變形 */
+            display: none; /* 預設隱藏所有圖片 */
+            transition: opacity 0.5s ease-in-out; /* 圖片切換過渡效果 */
+            opacity: 0;
+        }
+
+        .fixed-panel img.active {
+            display: block; /* 顯示當前活躍圖片 */
+            opacity: 1;
+        }
+
+        .scroll-content {
+            flex: 2; 
+            padding: 40px;
+            background-color: white;
+        }
+
+        .story-section {
+            height: 70vh; 
+            margin-bottom: 30vh; 
+            padding: 20px;
+            border-left: 5px solid #007bff;
+        }
+
+        .story-section h2 {
+            color: #007bff;
+        }
+    </style>
+</head>
+<body>
+
+<div class="story-map-container">
+    
+    <div class="fixed-panel">
+        </div>
+
+    <div class="scroll-content">
+        <h1>我的傳奇旅程：從起源到高峰</h1>
+        <p>歡迎來到這趟互動式的故事之旅，請向下滾動來開始。**左側將隨著章節顯示不同的圖片。**</p>
+
+        <div id="chapter1" class="story-section" data-image-url="IMAGE_URL_CHAPTER_1">
+            <h2>第一章：神秘的起源地</h2>
+            <p>故事從一個被遺忘的古老村莊開始。在這裡，主角學會了謙遜與堅毅。周圍是茂密的森林與湍急的河流...</p>
+            <p>這個地點是故事中所有事件的起點，塑造了主角最初的性格和視野。</p>
+        </div>
+
+        <div id="chapter2" class="story-section" data-image-url="IMAGE_URL_CHAPTER_2">
+            <h2>第二章：穿越風暴之海</h2>
+            <p>為了尋求失落的寶藏，主角踏上了艱難的航程。海洋是變幻莫測的，每一次波濤都是一次考驗。</p>
+            <p>他們遭遇了巨大的風暴，並與傳說中的海怪搏鬥。這是成長與決心的展現。</p>
+        </div>
+
+        <div id="chapter3" class="story-section" data-image-url="IMAGE_URL_CHAPTER_3">
+            <h2>第三章：失落的文明遺跡</h2>
+            <p>航程結束，主角來到了一個充滿古老遺跡的島嶼。這裡曾是一個偉大文明的所在地，現在只剩下宏偉的廢墟。</p>
+            <p>寶藏就在遺跡的深處，但需要解開一系列的謎題才能到達。</p>
+        </div>
+        
+        <div id="chapter4" class="story-section" data-image-url="IMAGE_URL_CHAPTER_4">
+            <h2>最終章：歸途與新開始</h2>
+            <p>寶藏找到後，主角帶著新的智慧和財富踏上了歸途。一切都已經改變，但初心仍在。</p>
+            <p>這趟旅程的結束，預示著一個更宏大故事的開始...</p>
+        </div>
+
+        <p style="text-align: center; margin-top: 50px;">--- 故事結束 ---</p>
+
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const sections = document.querySelectorAll('.story-section');
+        const fixedPanel = document.querySelector('.fixed-panel');
+        let currentActiveSection = null;
+
+        // 預加載圖片並插入到 fixed-panel
+        sections.forEach(section => {
+            const imageUrl = section.dataset.imageUrl;
+            if (imageUrl) {
+                const img = document.createElement('img');
+                img.src = imageUrl;
+                img.alt = section.querySelector('h2').textContent;
+                img.id = `image-${section.id}`; // 給圖片一個ID
+                fixedPanel.appendChild(img);
+            }
+        });
+
+        // 檢查哪個章節在視窗中
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    // 如果這個章節正在交叉（即進入視圖）
+                    const sectionId = entry.target.id;
+                    const imageUrl = entry.target.dataset.imageUrl;
+                    
+                    if (currentActiveSection && currentActiveSection !== sectionId) {
+                        // 移除前一個活躍圖片的 active 類別
+                        const prevActiveImg = document.querySelector(`.fixed-panel img.active`);
+                        if (prevActiveImg) {
+                            prevActiveImg.classList.remove('active');
+                        }
+                    }
+
+                    // 啟用當前章節的圖片
+                    const currentImg = document.getElementById(`image-${sectionId}`);
+                    if (currentImg && !currentImg.classList.contains('active')) {
+                        currentImg.classList.add('active');
+                    }
+                    currentActiveSection = sectionId;
+                }
+            });
+        }, {
+            root: null, // 觀察者針對整個視窗
+            threshold: 0.5 // 當元素一半進入視窗時觸發
+        });
+
+        // 觀察每個章節
+        sections.forEach(section => {
+            observer.observe(section);
+        });
+
+        // 初始化：預設顯示第一個章節的圖片
+        const firstSectionImg = document.getElementById('image-chapter1');
+        if (firstSectionImg) {
+            firstSectionImg.classList.add('active');
+            currentActiveSection = 'chapter1';
+        }
+    });
+</script>
+
+</body>
+</html>sss
